@@ -24,7 +24,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
   @override
   void initState() {
     super.initState();
-    // Poll position every 500ms — lightweight and smooth enough for a mini player
+    // Poll position every 500ms â€” lightweight and smooth enough for a mini player
     _positionTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
       if (!_isDragging && mounted) {
         _syncPosition();
@@ -121,6 +121,22 @@ class _MiniPlayerState extends State<MiniPlayer> {
                         ),
                       ],
                     ),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _audioService.isShuffle,
+                    builder: (context, isShuffled, _) {
+                      return IconButton(
+                        icon: Icon(
+                          Icons.shuffle,
+                          color: isShuffled
+                              ? const Color(0xff88D3EC)
+                              : Colors.white54,
+                          size: 20,
+                        ),
+                        tooltip: isShuffled ? 'Shuffle is ON' : 'Shuffle is OFF',
+                        onPressed: () => _audioService.toggleShuffle(),
+                      );
+                    },
                   ),
                   IconButton(
                     icon: const Icon(Icons.skip_previous, color: Colors.white),
