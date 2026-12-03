@@ -7,7 +7,6 @@ import 'package:idgaf/core/models/playlist.dart';
 import 'package:idgaf/core/models/playlist_service.dart';
 import 'package:idgaf/core/models/files_loader.dart';
 import 'package:idgaf/core/models/miniPlayer.dart';
-import 'package:idgaf/core/models/BottomSheet.dart';
 
 class PlaylistDetailPage extends StatefulWidget {
   final Playlist playlist;
@@ -25,8 +24,6 @@ class PlaylistDetailPage extends StatefulWidget {
 
 class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   final AudioService _audioService = AudioService();
-  SortOption _currentSort = SortOption.date;
-  SortBy _currentOrder = SortBy.descending;
   List<Map<String, dynamic>> _songs = [];
   bool _isLoading = true;
 
@@ -55,44 +52,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         _songs = loaded;
         _isLoading = false;
       });
-      _sortSongs(_currentSort, _currentOrder);
     }
-  }
-
-  void _sortSongs(SortOption option, SortBy order) {
-    setState(() {
-      int compare<T extends Comparable>(T a, T b) =>
-          order == SortBy.ascending ? a.compareTo(b) : b.compareTo(a);
-
-      switch (option) {
-        case SortOption.title:
-          _songs.sort(
-            (a, b) =>
-                compare(a['title'].toLowerCase(), b['title'].toLowerCase()),
-          );
-          break;
-        case SortOption.artist:
-          _songs.sort(
-            (a, b) =>
-                compare(a['artist'].toLowerCase(), b['artist'].toLowerCase()),
-          );
-          break;
-        case SortOption.album:
-          _songs.sort(
-            (a, b) =>
-                compare(a['album'].toLowerCase(), b['album'].toLowerCase()),
-          );
-          break;
-        case SortOption.date:
-          _songs.sort(
-            (a, b) => compare(
-              a['downloadDate'] as DateTime,
-              b['downloadDate'] as DateTime,
-            ),
-          );
-          break;
-      }
-    });
   }
 
   Future<void> _playSong(int index) async {
@@ -166,26 +126,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
       appBar: AppBar(
         backgroundColor: AppColors.darkGrey,
         title: Text(widget.playlist.name),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.sort),
-            onPressed: () async {
-              final result = await showSortFilterSheet(
-                context,
-                initialSort: _currentSort,
-                initialWay: _currentOrder,
-              );
-              if (result != null) {
-                setState(() {
-                  _currentSort = result.sortBy;
-                  _currentOrder = result.genre;
-                });
-                _sortSongs(_currentSort, _currentOrder);
-              }
-            },
-            tooltip: 'Sort',
-          ),
-        ],
+        actions: _buildAppBarActions(),
       ),
       body: Column(
         children: [

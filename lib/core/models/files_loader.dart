@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
-import 'package:path_provider/path_provider.dart';
 
 Future<Map<String, dynamic>> getSongMetadata(String filePath) async {
   final file = File(filePath);
@@ -63,17 +62,8 @@ class SongLoader {
 
   static Future<List<Map<String, dynamic>>> loadSongs() async {
     final List<Map<String, dynamic>> songsList = [];
-    final searchDirs = <String>{...dirsToSearch};
-    try {
-      final ext = await getExternalStorageDirectory();
-      if (ext != null) searchDirs.add(ext.path);
-    } catch (_) {}
-    try {
-      final docs = await getApplicationDocumentsDirectory();
-      searchDirs.add(docs.path);
-    } catch (_) {}
 
-    for (final dirPath in searchDirs) {
+    for (final dirPath in dirsToSearch) {
       final dir = Directory(dirPath);
       if (!dir.existsSync()) continue;
 
@@ -116,7 +106,7 @@ class SongLoader {
               ),
             });
           } catch (_) {
-            // Metadata read failed â€” still include the file with fallback values
+            // Metadata read failed — still include the file with fallback values
             songsList.add({
               'filePath': file.path,
               'fileName': fileName,
@@ -132,7 +122,7 @@ class SongLoader {
           }
         }
       } catch (_) {
-        // Directory read failed â€” skip silently
+        // Directory read failed — skip silently
       }
     }
 

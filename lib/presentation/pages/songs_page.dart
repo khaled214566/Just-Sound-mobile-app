@@ -30,7 +30,7 @@ class _SongsPageState extends State<SongsPage> {
   SortOption _currentSort = SortOption.date;
   SortBy _currentOrder = SortBy.descending;
 
-  // Multiâ€‘selection state
+  // Multi‑selection state
   bool _isSelectionMode = false;
   final Set<int> _selectedIndices = {};
 
@@ -86,7 +86,7 @@ class _SongsPageState extends State<SongsPage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    'Added ${songFilePaths.length} song(s) to â€œ${playlist.name}â€',
+                    'Added ${songFilePaths.length} song(s) to “${playlist.name}”',
                   ),
                 ),
               );
@@ -254,170 +254,102 @@ class _SongsPageState extends State<SongsPage> {
       body: ValueListenableBuilder<Set<String>>(
         valueListenable: _favoritesService.favoriteFilePathsNotifier,
         builder: (context, favoritePaths, _) {
-          return Column(
-            children: [
-              if (!_isSelectionMode)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '${_songs.length} ${_songs.length == 1 ? 'song' : 'songs'}',
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      ValueListenableBuilder<bool>(
-                        valueListenable: _audioService.isShuffle,
-                        builder: (context, isShuffled, _) {
-                          return TextButton.icon(
-                            style: TextButton.styleFrom(
-                              backgroundColor: isShuffled
-                                  ? AppColors.lightBlue.withValues(alpha: 0.15)
-                                  : Colors.white.withValues(alpha: 0.08),
-                              foregroundColor: isShuffled
-                                  ? AppColors.lightBlue
-                                  : Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                                side: BorderSide(
-                                  color: isShuffled
-                                      ? AppColors.lightBlue
-                                      : Colors.transparent,
-                                  width: 1,
-                                ),
-                              ),
-                            ),
-                            icon: Icon(
-                              Icons.shuffle,
-                              size: 18,
-                              color: isShuffled
-                                  ? AppColors.lightBlue
-                                  : Colors.white,
-                            ),
-                            label: Text(
-                              isShuffled ? 'Shuffled' : 'Shuffle Play',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
-                            ),
-                            onPressed: _songs.isEmpty
-                                ? null
-                                : () => _audioService.shuffleAndPlay(_songs),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: _songs.length,
-                  itemBuilder: (context, index) {
-                    final song = _songs[index];
-                    final String? playingPath = _audioService.currentFilePath.value;
-                    final bool isPlaying =
-                        playingPath != null && playingPath == song['filePath'];
-                    final bool isFavorite = favoritePaths.contains(song['filePath']);
-                    final bool isSelected = _selectedIndices.contains(index);
+          return ListView.builder(
+            itemCount: _songs.length,
+            itemBuilder: (context, index) {
+              final song = _songs[index];
+              final String? playingPath = _audioService.currentFilePath.value;
+              final bool isPlaying =
+                  playingPath != null && playingPath == song['filePath'];
+              final bool isFavorite = favoritePaths.contains(song['filePath']);
+              final bool isSelected = _selectedIndices.contains(index);
 
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.only(left: 10, right: 4),
-                        onTap: () {
-                          if (_isSelectionMode) {
-                            _toggleSelection(index);
-                          } else {
-                            _playSong(index);
-                          }
-                        },
-                        onLongPress: () {
-                          if (!_isSelectionMode) {
-                            _enterSelectionMode(index);
-                          }
-                        },
-                        shape: isPlaying && !_isSelectionMode
-                            ? ContinuousRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                                side: BorderSide(
-                                  color: AppColors.lightBlue,
-                                  width: 2,
-                                ),
-                              )
-                            : null,
-                        leading: song['artwork'] != null
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.memory(
-                                  song['artwork'],
-                                  width: 50,
-                                  height: 50,
-                                  fit: BoxFit.cover,
-                                ),
-                              )
-                            : (context.watch<ThemeCubit>().state == ThemeMode.light)
-                            ? SvgPicture.asset(
-                                AppVectors.songLogo_light,
-                                width: 50,
-                                height: 50,
-                              )
-                            : SvgPicture.asset(
-                                AppVectors.songLogo_dark,
-                                width: 50,
-                                height: 50,
-                              ),
-                        title: Text(
-                          song['title'],
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: isPlaying && !_isSelectionMode
-                                ? AppColors.lightBlue
-                                : null,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          "${song['artist']} • ${song['album']}",
-                          style: TextStyle(
-                            color: isPlaying && !_isSelectionMode
-                                ? AppColors.lightBlue
-                                : null,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: _isSelectionMode
-                            ? Checkbox(
-                                value: isSelected,
-                                onChanged: null, // toggled by tile tap
-                                activeColor: AppColors.lightBlue,
-                              )
-                            : IconButton(
-                                icon: Icon(
-                                  isFavorite ? Icons.favorite : Icons.favorite_border,
-                                  color: isFavorite ? Colors.red : null,
-                                ),
-                                onPressed: () =>
-                                    _toggleFavorite(song['filePath'], song),
-                              ),
-                        selected: isPlaying && !_isSelectionMode,
-                        selectedTileColor: AppColors.primary,
-                      ),
-                    );
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.only(left: 10, right: 4),
+                  onTap: () {
+                    if (_isSelectionMode) {
+                      _toggleSelection(index);
+                    } else {
+                      _playSong(index);
+                    }
                   },
+                  onLongPress: () {
+                    if (!_isSelectionMode) {
+                      _enterSelectionMode(index);
+                    }
+                  },
+                  shape: isPlaying && !_isSelectionMode
+                      ? ContinuousRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          side: BorderSide(
+                            color: AppColors.lightBlue,
+                            width: 2,
+                          ),
+                        )
+                      : null,
+                  leading: song['artwork'] != null
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.memory(
+                            song['artwork'],
+                            width: 50,
+                            height: 50,
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : (context.watch<ThemeCubit>().state == ThemeMode.light)
+                      ? SvgPicture.asset(
+                          AppVectors.songLogo_light,
+                          width: 50,
+                          height: 50,
+                        )
+                      : SvgPicture.asset(
+                          AppVectors.songLogo_dark,
+                          width: 50,
+                          height: 50,
+                        ),
+                  title: Text(
+                    song['title'],
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: isPlaying && !_isSelectionMode
+                          ? AppColors.lightBlue
+                          : null,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    "${song['artist']} • ${song['album']}",
+                    style: TextStyle(
+                      color: isPlaying && !_isSelectionMode
+                          ? AppColors.lightBlue
+                          : null,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: _isSelectionMode
+                      ? Checkbox(
+                          value: isSelected,
+                          onChanged: null, // toggled by tile tap
+                          activeColor: AppColors.lightBlue,
+                        )
+                      : IconButton(
+                          icon: Icon(
+                            isFavorite ? Icons.favorite : Icons.favorite_border,
+                            color: isFavorite ? Colors.red : null,
+                          ),
+                          onPressed: () =>
+                              _toggleFavorite(song['filePath'], song),
+                        ),
+                  selected: isPlaying && !_isSelectionMode,
+                  selectedTileColor: AppColors.primary,
                 ),
-              ),
-            ],
+              );
+            },
           );
         },
       ),
@@ -441,38 +373,6 @@ class _SongsPageState extends State<SongsPage> {
       ];
     } else {
       return [
-        ValueListenableBuilder<bool>(
-          valueListenable: _audioService.isShuffle,
-          builder: (context, isShuffled, _) {
-            return IconButton(
-              icon: Icon(
-                Icons.shuffle,
-                color: isShuffled ? AppColors.lightBlue : null,
-              ),
-              tooltip: isShuffled ? 'Shuffle is ON (tap to turn off)' : 'Random shuffle',
-              onPressed: _songs.isEmpty
-                  ? null
-                  : () {
-                      if (_audioService.isPlaying.value ||
-                          _audioService.currentFilePath.value != null) {
-                        _audioService.toggleShuffle();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              _audioService.isShuffle.value
-                                  ? 'Shuffle enabled'
-                                  : 'Shuffle disabled',
-                            ),
-                            duration: const Duration(seconds: 1),
-                          ),
-                        );
-                      } else {
-                        _audioService.shuffleAndPlay(_songs);
-                      }
-                    },
-            );
-          },
-        ),
         IconButton(
           icon: const Icon(Icons.refresh),
           onPressed: _isLoading

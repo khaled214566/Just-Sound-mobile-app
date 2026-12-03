@@ -29,7 +29,7 @@ class _DownloadPageState extends State<DownloadPage> {
     if (mounted) setState(() => _dm = dm);
   }
 
-  // â”€â”€ URL parsing â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── URL parsing ────────────────────────────────────────────────────────────
 
   String? _extractVideoId(String input) {
     final trimmed = input.trim();
@@ -48,7 +48,7 @@ class _DownloadPageState extends State<DownloadPage> {
     return null;
   }
 
-  // â”€â”€ Download trigger â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Download trigger ───────────────────────────────────────────────────────
 
   Future<void> _onDownload() async {
     if (_dm == null) {
@@ -110,8 +110,7 @@ class _DownloadPageState extends State<DownloadPage> {
       }
     }
   }
-
-  // â”€â”€ UI â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── UI ─────────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +161,7 @@ class _DownloadPageState extends State<DownloadPage> {
             ),
             cursorColor: AppColors.lightBlue,
             decoration: InputDecoration(
-              hintText: 'Paste YouTube URL or video IDâ€¦',
+              hintText: 'Paste YouTube URL or video ID…',
               hintStyle: const TextStyle(
                 color: Color(0xFF555555),
                 fontSize: 14,
@@ -269,7 +268,7 @@ class _DownloadPageState extends State<DownloadPage> {
         return ListView.separated(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           itemCount: visible.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (context, i) => _DownloadTile(
             record: visible[i],
             progressNotifier: _dm!.getProgressNotifier(
@@ -278,7 +277,6 @@ class _DownloadPageState extends State<DownloadPage> {
             onCancel: () =>
                 _dm!.cancelDownload(visible[i]['videoId'] as String),
             onDelete: () => _dm!.deleteSong(visible[i]['videoId'] as String),
-            onRetry: () => _dm!.retryDownload(visible[i]['videoId'] as String),
           ),
         );
       },
@@ -294,21 +292,19 @@ class _DownloadPageState extends State<DownloadPage> {
   }
 }
 
-// â”€â”€ Download tile â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Download tile ────────────────────────────────────────────────────────────
 
 class _DownloadTile extends StatelessWidget {
   final Map<String, dynamic> record;
   final ValueNotifier<double>? progressNotifier;
   final VoidCallback onCancel;
   final VoidCallback onDelete;
-  final VoidCallback onRetry;
 
   const _DownloadTile({
     required this.record,
     required this.progressNotifier,
     required this.onCancel,
     required this.onDelete,
-    required this.onRetry,
   });
 
   @override
@@ -358,20 +354,6 @@ class _DownloadTile extends StatelessWidget {
                           fontSize: 11,
                         ),
                       ),
-                    if (status == DownloadStatus.failed &&
-                        record['error'] != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          record['error'] as String,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFFE57373),
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -395,35 +377,16 @@ class _DownloadTile extends StatelessWidget {
                   size: 16,
                   color: Color(0xFF44BB44),
                 )
-              else if (status == DownloadStatus.failed ||
-                  status == DownloadStatus.deleted)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(
-                        Icons.refresh,
-                        size: 18,
-                        color: Color(0xFF44BB44),
-                      ),
-                      tooltip: 'Retry download',
-                      onPressed: onRetry,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                    ),
-                    const SizedBox(width: 10),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.delete_outline,
-                        size: 18,
-                        color: Color(0xFF666666),
-                      ),
-                      tooltip: 'Delete',
-                      onPressed: onDelete,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                    ),
-                  ],
+              else if (status == DownloadStatus.deleted)
+                IconButton(
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    size: 16,
+                    color: Color(0xFF666666),
+                  ),
+                  onPressed: onDelete,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
                 ),
             ],
           ),
@@ -434,7 +397,7 @@ class _DownloadTile extends StatelessWidget {
             const SizedBox(height: 10),
             ValueListenableBuilder<double>(
               valueListenable: progressNotifier!,
-              builder: (_, progress, _) => Column(
+              builder: (_, progress, __) => Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   ClipRRect(
@@ -475,7 +438,7 @@ class _DownloadTile extends StatelessWidget {
   }
 }
 
-// â”€â”€ Status dot â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Status dot ───────────────────────────────────────────────────────────────
 
 class _StatusDot extends StatelessWidget {
   final String status;
@@ -486,7 +449,7 @@ class _StatusDot extends StatelessWidget {
     Color color;
     switch (status) {
       case DownloadStatus.downloading:
-        color = const Color(0xFF2196F3);
+        color = const Color(0xFFFF0000);
         break;
       case DownloadStatus.downloaded:
         color = const Color(0xFF44BB44);
@@ -494,11 +457,8 @@ class _StatusDot extends StatelessWidget {
       case DownloadStatus.queued:
         color = const Color(0xFFFFAA00);
         break;
-      case DownloadStatus.failed:
-        color = const Color(0xFFE53935);
-        break;
       default:
-        color = const Color(0xFF888888);
+        color = const Color(0xFF444444);
     }
 
     return Container(

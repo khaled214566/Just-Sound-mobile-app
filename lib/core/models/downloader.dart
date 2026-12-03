@@ -6,7 +6,6 @@ import 'package:audiotags/audiotags.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
@@ -18,7 +17,6 @@ class DownloadStatus {
   static const String queued = 'QUEUED';
   static const String downloading = 'DOWNLOADING';
   static const String downloaded = 'DOWNLOADED';
-  static const String failed = 'FAILED';
   static const String deleted = 'DELETED';
 }
 
@@ -43,16 +41,16 @@ class DownloadCancelledException implements Exception {
 /// and per-song progress via [getProgressNotifier].
 ///
 /// The resulting files are readable by [SongLoader.loadSongs()] with no
-/// extra configuration â€” just make sure [saveDirectory] matches the path
+/// extra configuration — just make sure [saveDirectory] matches the path
 /// in [SongLoader.dirsToSearch].
 class DownloadManager {
-  // â”€â”€ Configuration â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Configuration ────────────────────────────────────────────────────────
 
   static const String hiveBoxName = 'DOWNLOADS';
   static const String saveDirectory = '/storage/emulated/0/Download';
   static const int maxConcurrent = 3;
 
-  // â”€â”€ Internal state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Internal state ────────────────────────────────────────────────────────
 
   final Box _box;
   final YoutubeExplode _yt = YoutubeExplode();
@@ -65,7 +63,7 @@ class DownloadManager {
   final Set<String> _active = {};
   final Map<String, ValueNotifier<double>> _progress = {};
 
-  // â”€â”€ Constructor & factory â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Constructor & factory ─────────────────────────────────────────────────
 
   DownloadManager._(this._box) {
     _cleanStaleStatuses();
@@ -78,14 +76,14 @@ class DownloadManager {
     return DownloadManager._(Hive.box(hiveBoxName));
   }
 
-  // â”€â”€ Public API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Public API ────────────────────────────────────────────────────────────
 
   /// Returns the stored record for [videoId], or null if not found.
   Map<String, dynamic>? getRecord(String videoId) => _box.get(videoId) != null
       ? Map<String, dynamic>.from(_box.get(videoId) as Map)
       : null;
 
-  /// Live progress 0.0â†’1.0 for an in-progress download, or null if idle.
+  /// Live progress 0.0→1.0 for an in-progress download, or null if idle.
   ValueNotifier<double>? getProgressNotifier(String videoId) =>
       _progress[videoId];
 
@@ -98,24 +96,17 @@ class DownloadManager {
     return path != null && File(path).existsSync();
   }
 
-  /// Retries a failed or deleted download using its stored record.
-  Future<void> retryDownload(String videoId) async {
-    final record = getRecord(videoId);
-    if (record == null) return;
-    await downloadSong(record);
-  }
-
   /// Enqueues [song] for download.
   ///
   /// [song] must contain at minimum:
-  ///   - `videoId`  (String) â€” YouTube video ID
+  ///   - `videoId`  (String) — YouTube video ID
   ///   - `title`    (String)
   ///
   /// Optional but recommended:
   ///   - `artist`       (String)
   ///   - `album`        (String)
-  ///   - `thumbnailUrl` (String) â€” used to embed cover art
-  ///   - `quality`      (String) â€” `'high'` (default) or `'low'`
+  ///   - `thumbnailUrl` (String) — used to embed cover art
+  ///   - `quality`      (String) — `'high'` (default) or `'low'`
   Future<void> downloadSong(Map<String, dynamic> song) async {
     final videoId = song['videoId'] as String?;
     assert(videoId != null && videoId.isNotEmpty, 'song must have a videoId');
@@ -127,13 +118,6 @@ class DownloadManager {
     // If previously downloaded and file still exists, nothing to do
     if (await isDownloaded(videoId!)) return;
 
-    // Clear failed state so it starts fresh
-    final existingRecord = getRecord(videoId);
-    if (existingRecord != null &&
-        existingRecord['status'] == DownloadStatus.failed) {
-      await _box.delete(videoId);
-    }
-
     if (_active.length >= maxConcurrent) {
       _queue.add(song);
       await _setStatus(videoId, DownloadStatus.queued, extra: song);
@@ -141,7 +125,7 @@ class DownloadManager {
     }
 
     _active.add(videoId);
-    _runDownload(song); // intentionally not awaited â€” runs in background
+    _runDownload(song); // intentionally not awaited — runs in background
   }
 
   /// Cancels an in-progress or queued download and removes its file if any.
@@ -162,7 +146,7 @@ class DownloadManager {
     await _box.delete(videoId);
   }
 
-  // â”€â”€ Download pipeline â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Download pipeline ─────────────────────────────────────────────────────
 
   Future<void> _runDownload(Map<String, dynamic> song) async {
     final videoId = song['videoId'] as String;
@@ -181,39 +165,30 @@ class DownloadManager {
       final streamInfo = await _resolveStream(videoId, quality);
       _ensureActive(videoId);
 
-      final extension = streamInfo.container == StreamContainer.mp4
-          ? 'm4a'
-          : streamInfo.container.name;
-      final songWithExt = {...song, 'fileExtension': extension};
-
       // 3. Stream bytes with progress tracking
       final total = streamInfo.size.totalBytes;
       final bytes = await _streamWithProgress(videoId, streamInfo, total);
       _ensureActive(videoId);
 
       // 4. Write file to disk
-      final filePath = await _saveFile(songWithExt, bytes);
+      final filePath = await _saveFile(song, bytes);
       _ensureActive(videoId);
 
       // 5. Embed metadata tags
-      await _writeTags(filePath, songWithExt);
+      await _writeTags(filePath, song);
 
       // 6. Mark done
       await _setStatus(
         videoId,
         DownloadStatus.downloaded,
-        extra: {...songWithExt, 'filePath': filePath},
+        extra: {...song, 'filePath': filePath},
       );
     } on DownloadCancelledException {
       debugPrint('[$videoId] Download cancelled.');
     } catch (e, stackTrace) {
       debugPrint('[$videoId] Download failed: $e');
       debugPrint('Stack trace: $stackTrace');
-      await _setStatus(
-        videoId,
-        DownloadStatus.failed,
-        extra: {'error': e.toString()},
-      );
+      await _setStatus(videoId, DownloadStatus.deleted);
     } finally {
       _active.remove(videoId);
       _progress[videoId]?.dispose();
@@ -234,82 +209,28 @@ class DownloadManager {
     }
   }
 
-  // â”€â”€ YouTube helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── YouTube helpers ───────────────────────────────────────────────────────
 
   Future<AudioOnlyStreamInfo> _resolveStream(
     String videoId,
     String quality,
   ) async {
-    StreamManifest? manifest;
-    Object? lastError;
-
-    // 1. Try YoutubeApiClient.android with requireWatchPage: false (bypasses bot detection)
-    try {
-      manifest = await _yt.videos.streamsClient
-          .getManifest(
-            videoId,
-            requireWatchPage: false,
-            ytClients: [YoutubeApiClient.android],
-          )
-          .timeout(const Duration(seconds: 15));
-    } catch (e) {
-      lastError = e;
-      debugPrint(
-        'Stream resolution with android client failed: $e. Trying ios fallback...',
-      );
-    }
-
-    // 2. Try YoutubeApiClient.ios fallback
-    if (manifest == null || manifest.audioOnly.isEmpty) {
-      try {
-        manifest = await _yt.videos.streamsClient
-            .getManifest(
-              videoId,
-              requireWatchPage: false,
-              ytClients: [YoutubeApiClient.ios],
-            )
-            .timeout(const Duration(seconds: 15));
-      } catch (e) {
-        lastError = e;
-        debugPrint(
-          'Stream resolution with ios client failed: $e. Trying default fallback...',
-        );
-      }
-    }
-
-    // 3. Try default getManifest as last resort
-    if (manifest == null || manifest.audioOnly.isEmpty) {
-      try {
-        manifest = await _yt.videos.streamsClient
-            .getManifest(videoId)
-            .timeout(const Duration(seconds: 15));
-      } catch (e) {
-        lastError = e;
-        debugPrint('Default stream resolution failed: $e');
-      }
-    }
-
-    if (manifest == null || manifest.audioOnly.isEmpty) {
-      throw lastError ??
-          Exception('Failed to resolve audio streams for video $videoId');
-    }
+    final manifest = await _yt.videos.streamsClient.getManifest(
+      videoId,
+      requireWatchPage: true,
+      ytClients: [YoutubeApiClient.androidVr],
+    );
 
     // Prefer mp4 (AAC/m4a) container so audiotags can embed artwork
-    final mp4Streams = manifest.audioOnly
+    final streams = manifest.audioOnly
         .where((s) => s.container == StreamContainer.mp4)
         .sortByBitrate()
         .toList();
 
-    final candidateStreams = mp4Streams.isNotEmpty
-        ? mp4Streams
-        : manifest.audioOnly.sortByBitrate().toList();
+    if (streams.isEmpty) throw Exception('No mp4 audio stream found.');
 
-    if (candidateStreams.isEmpty) {
-      throw Exception('No playable audio streams found for video $videoId.');
-    }
-
-    // high â†’ highest bitrate (last after sortByBitrate asc), low â†’ lowest
-    return quality == 'low' ? candidateStreams.first : candidateStreams.last;
+    // high → highest bitrate (last after sortByBitrate asc), low → lowest
+    return quality == 'low' ? streams.first : streams.last;
   }
 
   Future<Uint8List> _streamWithProgress(
@@ -329,43 +250,27 @@ class DownloadManager {
     return builder.takeBytes();
   }
 
-  // â”€â”€ File I/O helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── File I/O helpers ──────────────────────────────────────────────────────
 
   Future<String> _saveFile(Map<String, dynamic> song, Uint8List bytes) async {
+    final dir = Directory(saveDirectory);
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+
+    // Sanitise title for use as filename
     final raw = (song['title'] as String? ?? 'unknown')
         .replaceAll(RegExp(r'[\\/*?:"<>|]'), '')
         .trim();
-    final ext = (song['fileExtension'] as String?) ?? 'm4a';
 
-    final List<Directory> candidateDirs = [Directory(saveDirectory)];
-    try {
-      final extDir = await getExternalStorageDirectory();
-      if (extDir != null) candidateDirs.add(extDir);
-    } catch (_) {}
-    try {
-      final docsDir = await getApplicationDocumentsDirectory();
-      candidateDirs.add(docsDir);
-    } catch (_) {}
-
-    for (final dir in candidateDirs) {
-      try {
-        if (!dir.existsSync()) {
-          dir.createSync(recursive: true);
-        }
-        File file = File('${dir.path}/$raw.$ext');
-        int i = 1;
-        while (file.existsSync()) {
-          file = File('${dir.path}/$raw($i).$ext');
-          i++;
-        }
-        await file.writeAsBytes(bytes, flush: true);
-        return file.path;
-      } catch (e) {
-        debugPrint('Could not save to ${dir.path}: $e');
-      }
+    // Avoid collisions
+    File file = File('${dir.path}/$raw.m4a');
+    int i = 1;
+    while (file.existsSync()) {
+      file = File('${dir.path}/$raw($i).m4a');
+      i++;
     }
 
-    throw Exception('Failed to save file to any accessible storage directory.');
+    await file.writeAsBytes(bytes, flush: true);
+    return file.path;
   }
 
   Future<void> _writeTags(String filePath, Map<String, dynamic> song) async {
@@ -395,25 +300,19 @@ class DownloadManager {
     }
   }
 
-  // â”€â”€ Permissions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Permissions ───────────────────────────────────────────────────────────
 
   Future<bool> _requestStoragePermission() async {
     if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) return true;
     if (Platform.isIOS) return true;
 
     if (Platform.isAndroid) {
-      final apiMatch = RegExp(
-        r'API\s+(\d+)',
-        caseSensitive: false,
-      ).firstMatch(Platform.operatingSystemVersion);
-      final ver = int.tryParse(apiMatch?.group(1) ?? '') ?? 30;
-
-      // On Android 13+ (API 33+), check audio media permission as well
-      if (ver >= 33) {
-        if (await Permission.audio.isGranted) return true;
-        final audioStatus = await Permission.audio.request();
-        if (audioStatus.isGranted) return true;
-      }
+      // Detect SDK version via os.version string
+      final ver =
+          int.tryParse(
+            Platform.operatingSystemVersion.replaceAll(RegExp(r'[^0-9]'), ''),
+          ) ??
+          30;
 
       final perm = ver >= 30
           ? Permission.manageExternalStorage
@@ -421,18 +320,13 @@ class DownloadManager {
 
       if (await perm.isGranted) return true;
       final result = await perm.request();
-      if (result.isGranted) return true;
-
-      if (await Permission.storage.isGranted) return true;
-
-      // Fallback: Even if public storage is denied, app-specific external
-      // storage (getExternalStorageDirectory) does not require permissions.
-      return true;
+      if (!result.isGranted) await openAppSettings();
+      return result.isGranted;
     }
     return false;
   }
 
-  // â”€â”€ Hive helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Hive helpers ──────────────────────────────────────────────────────────
 
   Future<void> _setStatus(
     String videoId,
@@ -462,7 +356,7 @@ class DownloadManager {
   }
 
   /// On startup, any record stuck in DOWNLOADING/QUEUED (from a crashed
-  /// session) is reset to FAILED with an error so it can be re-queued/retried.
+  /// session) is reset to DELETED so it can be re-queued by the user.
   Future<void> _cleanStaleStatuses() async {
     final toFix = <String, Map>{};
     for (final key in _box.keys) {
@@ -470,8 +364,7 @@ class DownloadManager {
       final status = record['status'] as String?;
       if (status == DownloadStatus.downloading ||
           status == DownloadStatus.queued) {
-        record['status'] = DownloadStatus.failed;
-        record['error'] = 'Download interrupted';
+        record['status'] = DownloadStatus.deleted;
         toFix[key.toString()] = record;
       }
     }
